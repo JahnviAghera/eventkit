@@ -1,0 +1,56 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function orgMember(orgId) {
+      return signedIn() && exists(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid)).data.status == 'active';
+    }
+    function role(orgId) {
+      return get(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid)).data.role;
+    }
+    function admin(orgId) { return orgMember(orgId) && role(orgId) in ['owner', 'admin']; }
+    function organizer(orgId) { return orgMember(orgId) && role(orgId) in ['owner', 'admin', 'organizer']; }
+    function volunteer(orgId) { return orgMember(orgId) && role(orgId) in ['owner', 'admin', 'organizer', 'volunteer']; }
+    function sameOrg() { return signedIn() && request.resource.data.organizationId is string && orgMember(request.resource.data.organizationId); }
+    match /organizations/{orgId} {
+      allow read: if orgMember(orgId);
+      allow create: if signedIn() && request.resource.data.organizationId == orgId && request.resource.data.createdBy == request.auth.uid;
+      allow update, delete: if admin(orgId);
+      match /members/{uid} {
+        allow read: if admin(orgId) || (signedIn() && request.auth.uid == uid);
+        allow create: if signedIn() && request.auth.uid == uid && request.resource.data.userId == uid && request.resource.data.organizationId == orgId && request.resource.data.role == 'owner';
+        allow update: if admin(orgId) && request.resource.data.organizationId == orgId;
+        allow delete: if admin(orgId) || (signedIn() && request.auth.uid == uid && resource.data.role != 'owner');
+      }
+      match /invites/{inviteId} {
+        allow read: if admin(orgId);
+        allow create, update, delete: if admin(orgId);
+      }
+    }
+    match /users/{uid} {
+      allow read, create, update: if signedIn() && request.auth.uid == uid;
+      allow delete: if false;
+    }
+    match /events/{eventId} {
+      allow read: if (signedIn() && orgMember(resource.data.organizationId)) || resource.data.visibility == 'public';
+      allow create: if sameOrg() && organizer(request.resource.data.organizationId);
+      allow update, delete: if organizer(resource.data.organizationId) && request.resource.data.organizationId == resource.data.organizationId;
+    }
+    match /{collection}/{docId} {
+      allow read: if resource.data.organizationId is string && orgMember(resource.data.organizationId);
+      allow create: if sameOrg() && (
+        (collection in ['rsvps','votes','feedback','relations','media','contributions'] && request.resource.data.createdBy == request.auth.uid) ||
+        (collection in ['registrations','passes','checkins','payments','shifts'] && volunteer(request.resource.data.organizationId)) ||
+        (collection in ['announcements','polls','tasks','committees','expenses','albums','customQuestions'] && organizer(request.resource.data.organizationId))
+      );
+      allow update: if resource.data.organizationId is string && request.resource.data.organizationId == resource.data.organizationId && (
+        (collection in ['rsvps','votes','feedback','relations'] && request.auth.uid == resource.data.createdBy) ||
+        (collection in ['registrations','passes','checkins','payments','shifts'] && volunteer(resource.data.organizationId)) ||
+        (collection in ['announcements','polls','tasks','committees','expenses','albums','media','contributions','customQuestions'] && organizer(resource.data.organizationId))
+      );
+      allow delete: if resource.data.organizationId is string && organizer(resource.data.organizationId);
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

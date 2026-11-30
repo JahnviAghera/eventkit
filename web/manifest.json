@@ -1,0 +1,10 @@
+{
+  "name": "EventKit",
+  "short_name": "EventKit",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fffbf4",
+  "theme_color": "#6750a4",
+  "description": "Bring your community together",
+  "icons": []
+}

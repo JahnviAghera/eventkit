@@ -1,0 +1,10 @@
+const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
+const fs = require('node:fs');
+const { doc, setDoc, getDoc } = require('firebase/firestore');
+let env;
+before(async () => { env = await initializeTestEnvironment({ projectId: 'eventkit-rules-test', firestore: { rules: fs.readFileSync('../firestore.rules', 'utf8') } }); });
+after(async () => env.cleanup());
+beforeEach(async () => { await env.clearFirestore(); await env.withSecurityRulesDisabled(async (ctx) => { const db = ctx.firestore(); await setDoc(doc(db, 'organizations/org-a/members/user-a'), { organizationId: 'org-a', userId: 'user-a', role: 'member', status: 'active' }); await setDoc(doc(db, 'organizations/org-b/members/user-b'), { organizationId: 'org-b', userId: 'user-b', role: 'member', status: 'active' }); await setDoc(doc(db, 'events/event-a'), { organizationId: 'org-a', title: 'A event' }); await setDoc(doc(db, 'events/event-b'), { organizationId: 'org-b', title: 'B event' }); }); });
+it('allows a member to read their organization event', async () => { await assertSucceeds(getDoc(doc(env.authenticatedContext('user-a').firestore(), 'events/event-a'))); });
+it('blocks cross-tenant event reads', async () => { await assertFails(getDoc(doc(env.authenticatedContext('user-a').firestore(), 'events/event-b'))); });
+it('blocks a member from creating an event', async () => { await assertFails(setDoc(doc(env.authenticatedContext('user-a').firestore(), 'events/forbidden'), { organizationId: 'org-a', title: 'No', createdBy: 'user-a' })); });

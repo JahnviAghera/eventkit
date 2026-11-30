@@ -1,0 +1,10 @@
+{
+  "organizations": [
+    {"id":"sample-sunrise","name":"Sunrise Community","brandColor":4284826404,"accentColor":4293295718,"upiId":"sunrise@example","defaultLanguage":"en","accessMode":"open"},
+    {"id":"sample-shree","name":"Shree Ganesh Society","brandColor":4284826404,"accentColor":4293295718,"upiId":"ganesh@example","defaultLanguage":"gu","accessMode":"approval"}
+  ],
+  "events": [
+    {"id":"sunrise-family-day","organizationId":"sample-sunrise","title":"Community Family Day","type":"reunion","venue":"Riverside Park","startsAt":"2027-01-16T10:00:00Z","description":"A day to reconnect, share stories and celebrate together.","enabledModules":["rsvp","schedule","announcements","gallery","feedback","qrCheckin"]},
+    {"id":"ganesh-utsav","organizationId":"sample-shree","title":"Ganesh Utsav","type":"puja","venue":"Shree Ganesh Society Hall","startsAt":"2027-09-06T04:30:00Z","description":"Join the community for prayers and celebration.","enabledModules":["rsvp","schedule","fees","contributions","qrCheckin","foodPass"]}
+  ]
+}

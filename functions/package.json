@@ -1,0 +1,9 @@
+{
+  "name": "eventkit-functions",
+  "private": true,
+  "engines": {"node": "20"},
+  "main": "lib/index.js",
+  "scripts": {"build":"tsc", "emulate":"npm run build && firebase emulators:start --only functions,firestore,auth", "deploy":"npm run build && firebase deploy --only functions"},
+  "dependencies": {"firebase-admin":"^12.6.0","firebase-functions":"^6.0.1","pdfkit":"^0.15.0"},
+  "devDependencies": {"@types/node":"^22.7.4","@types/pdfkit":"^0.13.5","typescript":"^5.6.2"}
+}
