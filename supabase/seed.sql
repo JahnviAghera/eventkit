@@ -1,0 +1,5 @@
+-- Seed only non-sensitive demo organizations. Run with: supabase db reset
+-- The organizations are intentionally created_by = NULL-free valid UUIDs? For local seed,
+-- create an auth user first and replace the UUID below with that user's ID.
+-- This file is illustrative and intentionally not auto-loaded because auth.users IDs
+-- must exist before organization owners can be created.
